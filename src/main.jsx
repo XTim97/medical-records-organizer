@@ -3,6 +3,7 @@ import ReactDOM from "react-dom/client";
 import "./App.css";
 import "./styles.css";
 import { supabase } from "./supabase";
+import { AppointmentNotifications } from "./AppointmentNotifications";
 const sections = [
   { name: "Personal Information", className: "red" },
   { name: "Insurance Information", className: "orange" },
@@ -516,6 +517,7 @@ function App() {
   });
 
   const [appointmentForm, setAppointmentForm] = useState({
+    reminderDays: -1, repeatReminder: true,
     date: "",
     time: "",
     doctor: "",
@@ -976,6 +978,8 @@ function App() {
     return {
       id: row.id,
       date: row.appointment_date || "",
+      reminderDays: row.reminder_days ?? -1,
+      repeatReminder: row.repeat_reminder ?? true,
       time: row.appointment_time ? row.appointment_time.slice(0, 5) : "",
       doctor: row.doctor || "",
       specialty: row.specialty || "",
@@ -995,6 +999,8 @@ function App() {
       location: appointment.location || null,
       reason: appointment.reason || null,
       notes: appointment.notes || null,
+      reminder_days: appointment.reminderDays ?? -1,
+      repeat_reminder: appointment.repeatReminder ?? true,
     };
   }
 
@@ -1404,7 +1410,7 @@ function App() {
     setAppointmentView("menu");
     setSelectedAppointment(null);
     setEditingAppointmentIndex(null);
-    setAppointmentForm({ date: "", time: "", doctor: "", specialty: "", location: "", reason: "", notes: "" });
+    setAppointmentForm({ date: "", time: "", doctor: "", specialty: "", location: "", reason: "", notes: "", reminderDays: -1, repeatReminder: true });
 
     setShowNoteForm(false);
     setSelectedNoteIndex(null);
@@ -1444,6 +1450,7 @@ function App() {
     setSelectedAppointment(null);
     setEditingAppointmentIndex(null);
     setAppointmentForm({
+      reminderDays: -1, repeatReminder: true,
       date: "",
       time: "",
       doctor: "",
@@ -1517,7 +1524,7 @@ function App() {
 
     const savedAppointment = { ...appointmentForm, id: savedId };
 
-    setAppointmentForm({ date: "", time: "", doctor: "", specialty: "", location: "", reason: "", notes: "" });
+    setAppointmentForm({ date: "", time: "", doctor: "", specialty: "", location: "", reason: "", notes: "", reminderDays: -1, repeatReminder: true });
     setEditingAppointmentIndex(null);
     setSelectedAppointment(null);
     setAppointmentView("menu");
@@ -4190,6 +4197,7 @@ if (activeSection?.name === "Appointments") {
   const appointmentDetails = selectedAppointment && (
     <div className="selected-appointment">
       <h3>Appointment Details</h3>
+      <p><strong>Reminder:</strong> {(selectedAppointment.reminderDays ?? -1) < 0 ? "No reminder" : selectedAppointment.reminderDays === 0 ? "On appointment date" : `${selectedAppointment.reminderDays} day(s) before${selectedAppointment.repeatReminder !== false ? ", repeated daily" : ""}`}</p>
       <p><strong>Date:</strong> {formatDate(selectedAppointment.date)}</p>
       <p><strong>Time:</strong> {formatTime(selectedAppointment.time)}</p>
       {selectedAppointment.doctor && <p><strong>Doctor / Provider:</strong> {selectedAppointment.doctor}</p>}
@@ -4261,6 +4269,7 @@ if (activeSection?.name === "Appointments") {
             setAppointmentView("past");
           }}>Past Appointments</button>
         </div>
+        <AppointmentNotifications userId={session?.user?.id} />
       </main>
     );
   }
@@ -4286,6 +4295,11 @@ if (activeSection?.name === "Appointments") {
           <input type="text" value={appointmentForm.location} onChange={(e) => setAppointmentForm({ ...appointmentForm, location: e.target.value })} />
           <label>Reason for Visit</label>
           <input type="text" value={appointmentForm.reason} onChange={(e) => setAppointmentForm({ ...appointmentForm, reason: e.target.value })} />
+          <label htmlFor="appointment-reminder">Notify me before appointment</label>
+          <select id="appointment-reminder" value={appointmentForm.reminderDays ?? -1} onChange={(e) => setAppointmentForm({ ...appointmentForm, reminderDays: Number(e.target.value) })}>
+            {[-1,0,1,2,3,5,7,14].map(days => <option key={days} value={days}>{days < 0 ? "No reminder" : days === 0 ? "On appointment date" : days === 1 ? "1 day before" : days + " days before"}</option>)}
+          </select>
+          {(appointmentForm.reminderDays ?? -1) > 0 && <label style={{display:"flex",alignItems:"center",gap:"8px",gridColumn:"1 / -1"}}><input style={{width:"auto"}} type="checkbox" checked={appointmentForm.repeatReminder !== false} onChange={(e) => setAppointmentForm({ ...appointmentForm, repeatReminder: e.target.checked })} /> Repeat notification daily until appointment</label>}
           <label>Notes</label>
           <textarea rows="4" value={appointmentForm.notes} onChange={(e) => setAppointmentForm({ ...appointmentForm, notes: e.target.value })} />
         </div>
