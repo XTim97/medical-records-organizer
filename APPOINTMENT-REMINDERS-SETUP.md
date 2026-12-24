@@ -1,0 +1,8 @@
+# Appointment reminder setup
+Do not merge/deploy until database migration has succeeded. Existing appointments default to no reminders.
+1. In the medical records Supabase project (not Recurring Charges), execute supabase/appointment-reminders.sql in SQL Editor.
+2. Generate a new VAPID key pair using npx web-push generate-vapid-keys. Keep the private key secret. Add the public key to GitHub Actions repository secret VITE_APPOINTMENT_VAPID_PUBLIC_KEY.
+3. Set Supabase Edge Function secrets APPOINTMENT_VAPID_PUBLIC_KEY, APPOINTMENT_VAPID_PRIVATE_KEY, VAPID_SUBJECT (mailto:your email), APPOINTMENT_CRON_SECRET (random long secret). Deploy supabase/functions/appointment-reminders/index.ts using Supabase CLI with --no-verify-jwt; the function checks its own secret. Never expose the service role or private key in browser code.
+4. In Supabase Cron, configure an HTTP POST every 15 minutes to the deployed appointment-reminders function, using header x-cron-secret with the configured secret (store in Vault if using SQL). The function sends only during 8 AM America/New_York; delivery records suppress repeat sends on the same day. No medical details are sent in push payloads.
+5. Build and test the branch before merging. Merge only after migration. On each installed device open Appointments, enable notifications and send a local test. Then schedule a test appointment and check actual cloud delivery during the next 8 AM Eastern window. Local test does not validate cloud delivery.
+6. Existing appointments can be edited to enable reminders. No reminder is the default. Daily reminders include appointment date; unchecked daily repeat sends only on selected lead day. 
